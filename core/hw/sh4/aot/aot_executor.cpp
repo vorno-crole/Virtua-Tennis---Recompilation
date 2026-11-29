@@ -23,7 +23,12 @@
 #include <algorithm>
 #include <map>
 #include <chrono>
+#if defined(__x86_64__) || defined(__i386__)
 #include <x86intrin.h>
+#define AOT_TSC() __rdtsc()
+#elif defined(__aarch64__)
+static inline u64 AOT_TSC() { u64 v; asm volatile("mrs %0, cntvct_el0" : "=r"(v)); return v; }	// profiling only
+#endif
 #include <unordered_set>
 #include <vector>
 #include <cstdlib>
@@ -557,9 +562,9 @@ private:
 			verifyBlock(e);
 		else if (AOT_UNLIKELY(cpuTime))
 		{
-			u64 t0 = __rdtsc();
+			u64 t0 = AOT_TSC();
 			e.fn(ctx);
-			VnbaCpuTimer::blockTsc() += __rdtsc() - t0;
+			VnbaCpuTimer::blockTsc() += AOT_TSC() - t0;
 		}
 		else
 			e.fn(ctx);

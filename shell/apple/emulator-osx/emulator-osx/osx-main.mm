@@ -76,6 +76,17 @@ static void emu_flycast_term()
 extern "C" int SDL_main(int argc, char *argv[])
 {
     char *home = getenv("HOME");
+#ifdef VNBA_PRODUCT
+    {
+        // portable, like the Windows and Linux builds: settings in the folder that holds the
+        // .app, BIOS/snapshots in data/ (roms/ and libvt_game.dylib sit there too)
+        std::string dir = [[[[NSBundle mainBundle] bundlePath] stringByDeletingLastPathComponent] fileSystemRepresentation];
+        dir += "/";
+        set_user_config_dir(dir);
+        mkdir((dir + "data").c_str(), 0755);
+        set_user_data_dir(dir + "data/");
+    }
+#else
     if (home != NULL)
     {
         std::string config_dir = std::string(home) + "/.flycast/";
@@ -105,6 +116,7 @@ extern "C" int SDL_main(int argc, char *argv[])
         set_user_config_dir("./");
         set_user_data_dir("./");
     }
+#endif
     // Add bundle resources path
     CFBundleRef mainBundle = CFBundleGetMainBundle();
     CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL(mainBundle);

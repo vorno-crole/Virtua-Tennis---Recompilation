@@ -201,6 +201,17 @@ public:
 		map_axis(SDL_CONTROLLER_AXIS_RIGHTX, DC_AXIS2_RIGHT, true);
 		map_axis(SDL_CONTROLLER_AXIS_RIGHTY, DC_AXIS2_UP, false);
 		map_axis(SDL_CONTROLLER_AXIS_RIGHTY, DC_AXIS2_DOWN, true);
+#ifdef VNBA_PRODUCT
+		if constexpr (Arcade)
+		{
+			// Virtua Tennis reads a digital 8-way joystick: the left stick drives it, like the D-pad
+			map_axis(SDL_CONTROLLER_AXIS_LEFTX, DC_DPAD_LEFT, false);
+			map_axis(SDL_CONTROLLER_AXIS_LEFTX, DC_DPAD_RIGHT, true);
+			map_axis(SDL_CONTROLLER_AXIS_LEFTY, DC_DPAD_UP, false);
+			map_axis(SDL_CONTROLLER_AXIS_LEFTY, DC_DPAD_DOWN, true);
+		}
+		map_button(SDL_CONTROLLER_BUTTON_TOUCHPAD, EMU_BTN_PAUSE);	// PlayStation touchpad click
+#endif
 
 		dirty = false;
 	}
@@ -644,6 +655,10 @@ const char *SDLGamepad::get_axis_name(u32 code)
 }
 
 std::shared_ptr<InputMapping> SDLGamepad::getDefaultMapping() {
+	// A controller connected during an arcade game gets the arcade layout, like the ones
+	// present at game start (load_system_mappings -> resetMappingToDefault(isArcade, true))
+	if (settings.platform.isArcade())
+		return std::make_shared<DefaultInputMapping<true, true>>(sdl_controller);
 	return std::make_shared<DefaultInputMapping<>>(sdl_controller);
 }
 

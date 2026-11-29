@@ -492,10 +492,21 @@ bool GamepadDevice::gamepad_axis_input(u32 code, int value)
 				pressed = std::abs(v) >= AXIS_ACTIVATION_VALUE;
 			}
 
-			if (pressed)
-				kcode[port] &= ~key; // button pressed
-			else
-				kcode[port] |=  key; // button released
+			// Act on changes only: every small stick movement sends an event, and releasing the
+			// key each time would cancel the same key held on the D-pad.
+			if (pressed != ((axisDigitalState[port] & key) != 0))
+			{
+				if (pressed)
+				{
+					kcode[port] &= ~key; // button pressed
+					axisDigitalState[port] |= key;
+				}
+				else
+				{
+					kcode[port] |=  key; // button released
+					axisDigitalState[port] &= ~key;
+				}
+			}
 		}
 		else if ((key & DC_BTN_GROUP_MASK) == EMU_BUTTONS) // Map triggers to emu buttons
 		{

@@ -31,8 +31,20 @@ ZIG_DIR="builder/tools/$ZIG_NAME"
 COMPILE_ONLY=0
 [ "$1" = "--compile-only" ] && COMPILE_ONLY=1
 
+# macOS: the engine lives inside the .app bundle and the module is a .dylib
+ENGINE=./VirtuaTennis-Recompiled
+MODULE=libvt_game.so
+if [ "$(uname -s)" = "Darwin" ]; then
+	ENGINE=./VirtuaTennis-Recompiled.app/Contents/MacOS/VirtuaTennis-Recompiled
+	MODULE=libvt_game.dylib
+fi
+
 say "VIRTUA TENNIS - RECOMP: construcción del código de los juegos" "VIRTUA TENNIS - RECOMP: building the game code"
-[ "$(uname -m)" = "x86_64" ] || fail "Sólo x86_64." "x86_64 only."
+if [ "$(uname -s)" = "Darwin" ]; then
+	case "$(uname -m)" in x86_64|arm64) ;; *) fail "Sólo x86_64 o arm64." "x86_64 or arm64 only." ;; esac
+else
+	[ "$(uname -m)" = "x86_64" ] || fail "Sólo x86_64." "x86_64 only."
+fi
 
 # ---------------------------------------------------------------- compiler
 download() {	# url file
@@ -65,7 +77,12 @@ works() {	# test that the compiler really builds a shared library
 	"$@" -fPIC -shared -o "$d/t.so" "$d/t.cpp" >/dev/null 2>&1; local r=$?
 	rm -rf "$d"; return $r
 }
-if [ -n "$VNBA_USE_ZIG" ]; then get_zig
+if [ "$(uname -s)" = "Darwin" ]; then
+	# Apple's clang from the Xcode Command Line Tools (xcode-select --install)
+	CXXCMD=(${CXX:-clang++}); LINKFLAGS=(-dynamiclib -Wl,-undefined,error)
+	works "${CXXCMD[@]}" || fail "No hay compilador de C++. Ejecuta: xcode-select --install" \
+		"No C++ compiler found. Run: xcode-select --install"
+elif [ -n "$VNBA_USE_ZIG" ]; then get_zig
 elif [ -n "$CXX" ]; then CXXCMD=($CXX); LINKFLAGS=(-shared -Wl,-Bsymbolic -Wl,--no-undefined -s)
 elif command -v g++ >/dev/null && works g++; then CXXCMD=(g++); LINKFLAGS=(-shared -Wl,-Bsymbolic -Wl,--no-undefined -s)
 elif command -v clang++ >/dev/null && works clang++; then CXXCMD=(clang++); LINKFLAGS=(-shared -Wl,-Bsymbolic -Wl,--no-undefined -s)
@@ -82,27 +99,27 @@ if [ $COMPILE_ONLY = 0 ]; then
 	[ ${#games[@]} -gt 0 ] || fail "No se encuentra ningún juego. Copia vtennis.zip y/o vtenis2c.zip en la carpeta 'roms'." \
 		"No game found. Copy vtennis.zip and/or vtenis2c.zip to the 'roms' folder."
 	echo "   ${games[*]}"
-	chmod +x VirtuaTennis-Recompiled 2>/dev/null || true
+	chmod +x "$ENGINE" 2>/dev/null || true
 	rm -rf builder/gen builder/obj && mkdir -p builder/gen
 	dumps=""
 	for id in "${games[@]}"; do
 		say "Generando el código C++ a partir de $id.zip..." "Generating C++ code from $id.zip..."
 		VNBA_AOT=1 VNBA_START_GAME=$id VNBA_AOT_DUMP=builder/gen/dump_$id.cpp VNBA_AOT_STATIC=builder/seeds_$id.txt \
-		VNBA_AOT_STATIC_PTR=1 VNBA_AOT_STATIC_SZ1=1 VNBA_AOT_STATIC_FUNCS=1 ./VirtuaTennis-Recompiled || true
-		[ "$(stat -c %s builder/gen/dump_$id.cpp 2>/dev/null || echo 0)" -gt 1000000 ] || fail \
+		VNBA_AOT_STATIC_PTR=1 VNBA_AOT_STATIC_SZ1=1 VNBA_AOT_STATIC_FUNCS=1 "$ENGINE" || true
+		[ "$(wc -c < builder/gen/dump_$id.cpp 2>/dev/null || echo 0)" -gt 1000000 ] || fail \
 			"La generación de $id ha fallado. La primera vez hace falta la BIOS naomi.zip en la carpeta 'data'." \
 			"Generation of $id failed. The first time, the NAOMI BIOS naomi.zip is needed in the 'data' folder."
 		dumps="$dumps${dumps:+;}builder/gen/dump_$id.cpp"
 	done
 	say "Preparando las fuentes..." "Preparing the sources..."
-	VNBA_SPLIT=builder/gen VNBA_SPLIT_INPUTS="$dumps" ./VirtuaTennis-Recompiled || true
+	VNBA_SPLIT=builder/gen VNBA_SPLIT_INPUTS="$dumps" "$ENGINE" || true
 	[ -f builder/gen/aot_gen_table.cpp ] || fail "No se han podido preparar las fuentes." "Could not prepare the sources."
 	rm -f builder/gen/dump_*.cpp
 fi
 [ -f builder/gen/aot_gen_table.cpp ] || fail "No hay código generado en builder/gen." "No generated code in builder/gen."
 
 # ---------------------------------------------------------------- compile (no make needed)
-JOBS=$(nproc 2>/dev/null || echo 4)
+JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 say "Compilando con ${CXXCMD[0]##*/} ($JOBS núcleos, de 5 a 25 minutos)..." "Compiling with ${CXXCMD[0]##*/} ($JOBS cores, 5 to 25 minutes)..."
 rm -rf builder/obj && mkdir -p builder/obj
 CXXFLAGS=(-std=c++17 -O2 -fPIC -fno-strict-aliasing -fvisibility=hidden -w -DNDEBUG
@@ -115,13 +132,18 @@ printf '%s\0' "${SRCS[@]}" | xargs -0 -n1 -P"$JOBS" bash -c '
 	eval "$VNBA_CC_CMD -c \"\$1\" -o \"\$o\"" || { echo "FAILED: $1" >&2; exit 255; }
 	echo "  ok  $(basename "$1")"' _ \
 	|| fail "La compilación ha fallado (mira los mensajes de arriba)." "Compilation failed (see the messages above)."
-"${CXXCMD[@]}" "${LINKFLAGS[@]}" -o libvt_game.so builder/obj/*.o -lm \
+"${CXXCMD[@]}" "${LINKFLAGS[@]}" -o "$MODULE" builder/obj/*.o -lm \
 	|| fail "El enlazado ha fallado." "Linking failed."
+[ "$(uname -s)" = "Darwin" ] && strip -x "$MODULE"
 
 if [ $COMPILE_ONLY = 0 ]; then
 	mkdir -p data
 	printf '%s\n' "${games[@]}" > data/vt_games.txt
 fi
 rm -rf builder/gen builder/obj	# generated sources contain code derived from the games
-say "¡Listo! Ya puedes ejecutar ./VirtuaTennis.sh (o ./VirtuaTennis-Recompiled)" "Done! You can now run ./VirtuaTennis.sh (or ./VirtuaTennis-Recompiled)"
+if [ "$(uname -s)" = "Darwin" ]; then
+	say "¡Listo! Ya puedes abrir VirtuaTennis-Recompiled.app" "Done! You can now open VirtuaTennis-Recompiled.app"
+else
+	say "¡Listo! Ya puedes ejecutar ./VirtuaTennis.sh (o ./VirtuaTennis-Recompiled)" "Done! You can now run ./VirtuaTennis.sh (or ./VirtuaTennis-Recompiled)"
+fi
 pause_exit 0

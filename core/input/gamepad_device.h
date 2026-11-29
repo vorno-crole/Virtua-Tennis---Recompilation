@@ -271,6 +271,7 @@ private:
 	bool _is_registered = false;
 	u32 digitalToAnalogState[4];
 	std::unordered_map<DreamcastKey, int> lastAxisValue[4];
+	u32 axisDigitalState[4] {};	// digital keys currently held by an axis (stick or trigger)
 	bool perGameMapping = false;
 	bool instanceMapping = false;
 

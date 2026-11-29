@@ -38,13 +38,19 @@ if(APPLE)
 		set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS deployment version")
 		set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "")
 	endif()
-	set(ZLIB_LIBRARY "-lz" CACHE STRING "Use generic linker flag for Xcode to support multiple SDKs")
+	if(CMAKE_GENERATOR MATCHES "Xcode")
+		set(ZLIB_LIBRARY "-lz" CACHE STRING "Use generic linker flag for Xcode to support multiple SDKs")
+	endif()
 endif()
 
 if(LIBRETRO)
 	project(flycast_libretro)
 else()
 	project(flycast)
+endif()
+if(APPLE AND NOT CMAKE_GENERATOR MATCHES "Xcode")
+	# SDL enables OBJC only in its own directory; Ninja/Make builds need it at the top level
+	enable_language(OBJC OBJCXX)
 endif()
 
 option(FLYCAST_PRESEED_DARWIN_XCODE_CHECKS "Pre-seed stable macOS feature checks for faster Xcode generation" ON)
@@ -1586,4 +1592,11 @@ if(VNBA_PRODUCT AND NOT LIBRETRO)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE VNBA_PRODUCT)
 	target_sources(${PROJECT_NAME} PRIVATE core/vnba_product.cpp)
 	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "VirtuaTennis-Recompiled")
+	if(APPLE AND NOT IOS)
+		set_target_properties(${PROJECT_NAME} PROPERTIES
+			MACOSX_BUNDLE_BUNDLE_NAME "VIRTUA TENNIS - RECOMP"
+			MACOSX_BUNDLE_EXECUTABLE_NAME "VirtuaTennis-Recompiled"
+			MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.pocketlucho.virtuatennis-recomp"
+			XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "io.github.pocketlucho.virtuatennis-recomp")
+	endif()
 endif()

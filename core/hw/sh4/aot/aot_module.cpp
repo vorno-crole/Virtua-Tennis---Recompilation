@@ -12,6 +12,10 @@
 #include <unistd.h>
 #include <climits>
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <cstdlib>
+#endif
 
 static const AotBlockEntry *tableBlocks;
 static size_t tableCount;
@@ -31,6 +35,18 @@ static std::string exeDir()
 	std::string s(len > 0 ? len - 1 : 0, '\0');
 	WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, s.data(), len, nullptr, nullptr);
 	return s;
+#elif defined(__APPLE__)
+	// the module sits beside the .app bundle (or beside the executable outside a bundle)
+	char raw[PATH_MAX], buf[PATH_MAX];
+	uint32_t size = sizeof(raw);
+	if (_NSGetExecutablePath(raw, &size) != 0 || realpath(raw, buf) == nullptr)
+		return ".";
+	std::string s(buf);
+	size_t b = s.rfind(".app/Contents/MacOS/");
+	if (b != std::string::npos)
+		s.resize(b + 4);	// .../Name.app
+	size_t p = s.find_last_of('/');
+	return p == std::string::npos ? "." : s.substr(0, p);
 #else
 	char buf[PATH_MAX];
 	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);

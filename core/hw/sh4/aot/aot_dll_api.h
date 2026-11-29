@@ -47,6 +47,8 @@ typedef const AotBlockEntry *(*VnbaGameInitFn)(const AotHostApi *host, size_t *c
 
 #ifdef _WIN32
 #define VNBA_GAME_MODULE "vt_game.dll"
+#elif defined(__APPLE__)
+#define VNBA_GAME_MODULE "libvt_game.dylib"
 #else
 #define VNBA_GAME_MODULE "libvt_game.so"
 #endif
