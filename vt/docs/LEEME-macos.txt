@@ -1,0 +1,69 @@
+VIRTUA TENNIS - RECOMP para macOS (Intel)  (Hecho por Pocket_lucho con Claude)
+==============================================================================
+
+Recompilación estática de Virtua Tennis (1999) y Virtua Tennis 2 (2001), Sega NAOMI.
+Si quieres apoyarme: https://buymeacoffee.com/pocket_lucho
+
+REQUISITOS
+- Un Mac con procesador Intel. Probado en macOS 15 (Sequoia). Los Mac con Apple silicon
+  todavía no son compatibles.
+- Las Command Line Tools gratuitas de Apple, que build_game.sh usa una vez para compilar el
+  código del juego. Si no las tienes, abre Terminal y ejecuta:   xcode-select --install
+  (si ya tienes Xcode, no hace falta nada más)
+
+INSTALACIÓN
+1. Descomprime el zip, por ejemplo en tu carpeta de Juegos o de Aplicaciones.
+2. Esta app no está notarizada por Apple, así que macOS la bloquea tras descargarla. Abre
+   Terminal, escribe lo siguiente (con un espacio al final), arrastra la carpeta
+   VirtuaTennis-Recomp a la ventana de Terminal y pulsa Intro:
+       xattr -dr com.apple.quarantine
+3. Copia tus romsets en la carpeta "roms": vtennis.zip (Virtua Tennis) y/o
+   vtenis2c.zip (Virtua Tennis 2).
+4. Copia la BIOS naomi.zip en la carpeta "data" (sólo hace falta la primera vez que
+   arranca cada juego y región).
+5. En Terminal, entra en la carpeta (escribe "cd ", arrastra la carpeta y pulsa Intro) y
+   ejecuta UNA vez:
+       ./build_game.sh
+   Genera el código de los juegos a partir de TUS ROMs y lo compila en libvt_game.dylib
+   (unos 3 minutos en un Mac Intel de 8 núcleos, más en los antiguos). Mientras se
+   decodifica cada juego se abre y se cierra sola una ventana del juego: es normal.
+   Si más adelante añades el otro juego, vuelve a ejecutar ./build_game.sh.
+6. Para jugar, haz doble clic en VirtuaTennis-Recompiled.app, elige un juego y pulsa JUGAR.
+
+Deja la app, libvt_game.dylib y las carpetas roms y data juntas en esta carpeta: el juego
+las busca junto a la app.
+
+MANDOS
+- Stick izquierdo o cruceta: moverse. Funcionan los dos a la vez.
+- Clic en el panel táctil (mandos de PlayStation) o la tecla P: pausa / continuar.
+- Botón Create / Share / Back o la tecla Tab: menú de configuración.
+- Los botones se pueden cambiar en Ajustes > Controles.
+
+Este paquete no contiene nada de los juegos: ni ROM, ni BIOS, ni gráficos, ni sonido,
+ni código. libvt_game.dylib y data/*_boot_*.state se generan a partir de tus archivos:
+no los compartas.
+
+OPCIONES (tecla Tab o el menú)
+- Video: "Panorámico 16:9" (cámara 16:9 real con el marcador y los menús en 4:3),
+  "Antialiasing (FXAA)", Resolución interna (supermuestreo). El juego usa OpenGL por
+  defecto; se puede elegir Vulkan (a través de MoltenVK), pero no se ha probado en macOS.
+- General: Región (Japón, EE. UU., Exportación, Corea). La primera vez que uses una región
+  hace falta naomi.zip.
+- Menú: Reiniciar, Trucos ("El rival no puede puntuar" facilita terminar el modo Arcade en
+  Normal sin perder ningún juego y sin continuar, lo que desbloquea a Master / King;
+  "Empieza cada juego con 40").
+- Red: juego online con GGPO (experimental). Los dos jugadores con la misma versión, el
+  mismo romset y la misma opción de panorámico.
+
+PROBLEMAS
+- "No se puede abrir VirtuaTennis-Recompiled.app" o "Apple no puede comprobarla": haz el
+  paso 2.
+- "Falta el código del juego" o "Ejecuta el constructor": ejecuta ./build_game.sh.
+- "No hay compilador de C++": ejecuta xcode-select --install y luego ./build_game.sh.
+- Tras actualizar a una versión nueva: vuelve a ejecutar ./build_game.sh.
+- Arranque raro: borra data/*_boot_*.state (se vuelve a crear con naomi.zip).
+- Para ver el registro, arranca el juego desde Terminal dentro de esta carpeta:
+      ./VirtuaTennis-Recompiled.app/Contents/MacOS/VirtuaTennis-Recompiled
+
+Licencia GPL v2 (basado en Flycast). Código fuente:
+https://github.com/PocketLucho/Virtua-Tennis---Recompilation

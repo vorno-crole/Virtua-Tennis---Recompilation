@@ -52,6 +52,7 @@ while read -r f; do
 	mkdir -p "$PKG/builder/sdk/$(dirname "$f")"
 	cp "$ROOT/$f" "$PKG/builder/sdk/$f"
 done < "$ROOT/vt/builder/sdk_files.txt"
+cp "$ROOT/vt/docs/LEEME-macos.txt" "$ROOT/vt/docs/README-macos.txt" "$PKG/"
 cp "$ROOT/LICENSE" "$PKG/LICENSE.txt"
 echo "Copy vtennis.zip and/or vtenis2c.zip here / Copia aquí vtennis.zip y/o vtenis2c.zip" > "$PKG/roms/PUT_vtennis.zip_vtenis2c.zip_HERE.txt"
 echo "Copy naomi.zip here (first start only) / Copia aquí naomi.zip (sólo el primer arranque)" > "$PKG/data/PUT_naomi.zip_HERE.txt"

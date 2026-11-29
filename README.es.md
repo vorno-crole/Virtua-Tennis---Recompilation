@@ -1,7 +1,7 @@
 # VIRTUA TENNIS - RECOMP
 
 Recompilación estática de **Virtua Tennis** (Sega NAOMI, 1999) y **Virtua Tennis 2** (Sega NAOMI, 2001)
-para Windows y Linux. Los dos juegos funcionan desde el mismo programa y se eligen en un menú.
+para Windows, Linux y macOS (Intel). Los dos juegos funcionan desde el mismo programa y se eligen en un menú.
 Hecho por **Pocket_lucho** con Claude. [Read in English](README.md)
 
 El código máquina SH-4 de los juegos se traduce por adelantado a C++ (una función por bloque básico)
@@ -18,7 +18,8 @@ Si quieres apoyarme: https://buymeacoffee.com/pocket_lucho
   * **Virtua Tennis 2** / Power Smash 2: `vtenis2c.zip`
 * La **BIOS de NAOMI** (`naomi.zip`): sólo para el primer arranque de cada juego y región, para crear una
   instantánea de arranque. Después los juegos arrancan directamente en el logo de SEGA sin ella.
-* Windows 10/11 x64, o Linux x86_64 (glibc 2.35+: SteamOS 3, Ubuntu 22.04 o posterior, Fedora, Arch...).
+* Windows 10/11 x64, Linux x86_64 (glibc 2.35+: SteamOS 3, Ubuntu 22.04 o posterior, Fedora, Arch...), o un
+  Mac con Intel (probado en macOS 15; Apple silicon todavía no es compatible).
 
 **Ni este repositorio ni las releases incluyen código, gráficos, sonido ni BIOS de los juegos.**
 El código recompilado se genera en tu PC a partir de tus propias ROMs (ver abajo).
@@ -44,6 +45,21 @@ Descarga `VirtuaTennis-Recomp-linux-x64.tar.gz`, descomprímelo, copia las ROMs 
 el constructor descarga uno portátil (Zig) en su propia carpeta. En SteamOS hazlo en el Modo Escritorio y después
 añade `VirtuaTennis.sh` a Steam como juego que no es de Steam. Más detalles en `LEEME-linux.txt` dentro del paquete.
 
+## Primeros pasos (macOS, Intel)
+
+Construye el paquete con `vt/tools/package_macos.sh` (ver [Compilar desde el código fuente](#compilar-desde-el-código-fuente));
+todavía no forma parte de las releases de GitHub. Después:
+
+1. Si has descargado el paquete en lugar de construirlo, quita la cuarentena:
+   `xattr -dr com.apple.quarantine VirtuaTennis-Recomp` (la app no está notarizada).
+2. Copia las ROMs en `roms/` y la BIOS en `data/` como arriba.
+3. En Terminal, ejecuta una vez `./build_game.sh` en la carpeta del paquete. Compila `libvt_game.dylib` con el
+   clang de Apple; si falta, instálalo con `xcode-select --install`.
+4. Haz doble clic en **`VirtuaTennis-Recompiled.app`**, elige un juego y pulsa JUGAR.
+
+El stick izquierdo y la cruceta mueven al jugador; el clic en el panel táctil (mandos de PlayStation) o la P
+pausan. Más detalles en `LEEME-macos.txt` dentro del paquete y en [vt/docs/MACOS.md](vt/docs/MACOS.md) (inglés).
+
 ## Características
 
 * Rendimiento nativo (código recompilado, sin JIT), con respaldo exacto al ciclo para lo no precompilado.
@@ -68,7 +84,7 @@ del juego se generan en el PC de cada usuario a partir de sus propios archivos:
 
 | Parte | De dónde sale |
 | --- | --- |
-| Código del juego recompilado (`vt_game.dll` / `libvt_game.so`) | Lo genera `CONSTRUIR_JUEGO.bat` / `build_game.sh` a partir de tus ROMs |
+| Código del juego recompilado (`vt_game.dll` / `libvt_game.so` / `libvt_game.dylib`) | Lo genera `CONSTRUIR_JUEGO.bat` / `build_game.sh` a partir de tus ROMs |
 | Instantáneas de arranque (`data/<romset>_boot_<región>.state`) | Se crean en el primer arranque con tu ROM y tu `naomi.zip` |
 | Gráficos, sonido, música, textos | Se leen de tu ROM durante la ejecución |
 
@@ -82,9 +98,11 @@ git clone --recursive https://github.com/PocketLucho/Virtua-Tennis---Recompilati
 cd Virtua-Tennis---Recompilation
 LLVM_MINGW=/ruta/a/llvm-mingw-20251104-ucrt-ubuntu-22.04-x86_64 vt/tools/package_windows.sh   # paquete Windows
 vt/tools/package_linux.sh                                                                     # paquete Linux
+vt/tools/package_macos.sh       # paquete macOS, en un Mac (Homebrew: cmake ninja molten-vk libpng; Xcode o las Command Line Tools)
 ```
 
-Documentación técnica (inglés): [vt/docs/TECHNICAL.md](vt/docs/TECHNICAL.md). Diario de desarrollo:
+Documentación técnica (inglés): [vt/docs/TECHNICAL.md](vt/docs/TECHNICAL.md), port a macOS:
+[vt/docs/MACOS.md](vt/docs/MACOS.md). Diario de desarrollo:
 [vt/docs/STATUS.es.md](vt/docs/STATUS.es.md).
 
 ## Legal
